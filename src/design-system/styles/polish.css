@@ -1,0 +1,48 @@
+/* Small finishing fixes, loaded last so they win over the theme layers. Tokens only, so dark mode follows. */
+
+/* Sidebar section headings (HOME, ORGANIZATION...): a touch brighter so they read on cheaper screens.
+   #98A4BD on the navy sidebar is about 7:1, still clearly quieter than the item text (#B4BED3). */
+.vettri-nav-group-label {
+  color: #98A4BD !important;
+}
+
+/* Account menu: plain rows with a hover tint instead of a bordered box around every item.
+   The global .btn-light rule adds borders with !important, which overrode the menu's own border-0. */
+.hz-topbar-menu > .btn-light,
+.hz-topbar-menu > button[role="menuitem"] {
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--hz-text-primary) !important;
+  font-size: var(--hz-text-sm);
+}
+.hz-topbar-menu > .btn-light:hover:not(:disabled),
+.hz-topbar-menu > button[role="menuitem"]:hover {
+  background: var(--hz-surface-subtle) !important;
+}
+.hz-topbar-menu > .btn-light svg,
+.hz-topbar-menu > button[role="menuitem"] svg {
+  color: var(--hz-text-secondary);
+}
+/* Log out is set apart from the rest. */
+.hz-topbar-menu > button[role="menuitem"]:last-child {
+  margin-top: 4px;
+  border-top: 1px solid var(--hz-border) !important;
+  border-radius: 0 0 8px 8px !important;
+  color: var(--hz-danger-600, #D14343) !important;
+}
+.hz-topbar-menu > button[role="menuitem"]:last-child svg { color: inherit; }
+
+/* Language row: the picker showed as an empty box; give it readable text in both themes. */
+.hz-topbar-menu label .form-select {
+  min-width: 104px;
+  border-color: var(--hz-border) !important;
+  background-color: var(--hz-bg-surface) !important;
+  color: var(--hz-text-primary) !important;
+  font-size: 13px;
+}
+.hz-topbar-menu label {
+  border-radius: 8px;
+  color: var(--hz-text-primary);
+}

@@ -20,6 +20,8 @@ import './design-system/styles/aurora.css';
 import './design-system/styles/clarity.css';
 import './design-system/styles/dark-mode.css';
 import './design-system/styles/responsive.css';
+// Finishing fixes (sidebar headings, account menu); must stay last.
+import './design-system/styles/polish.css';
 
 import { queryClient } from './api/queryClient';
 import { AuthProvider } from './auth/AuthContext';
