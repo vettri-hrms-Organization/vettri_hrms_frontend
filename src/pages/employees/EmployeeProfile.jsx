@@ -207,18 +207,17 @@ export default function EmployeeProfile() {
           </div>
         </div>
 
+        <ProfileContactLine employee={employee} />
+
         <ul className="hz-myprofile-chips" aria-label="Key facts">
           {employee.employeeCode && <li><BadgeCheck size={14} aria-hidden="true" /> {employee.employeeCode}</li>}
           <li><Calendar size={14} aria-hidden="true" /> Joined {employee.dateOfJoining ? formatDateIST(employee.dateOfJoining) : 'date not set'}{formatTenure(employee.dateOfJoining) && <em>{formatTenure(employee.dateOfJoining)}</em>}</li>
           <li><Briefcase size={14} aria-hidden="true" /> {EMPLOYMENT_TYPE_LABEL[employee.employmentType] || employee.employmentType || 'Employment type not set'}</li>
-          {employee.departmentName && <li><Network size={14} aria-hidden="true" /> {employee.departmentName}</li>}
-          {employee.reportingManagerName && <li><Users size={14} aria-hidden="true" /> Reports to {employee.reportingManagerName}</li>}
           {employee.lastWorkingDate && <li className="is-warning"><CalendarDays size={14} aria-hidden="true" /> Last working day {formatDateIST(employee.lastWorkingDate)}</li>}
         </ul>
       </section>
 
-      <div className="hz-myprofile-layout">
-        <ProfileAside employee={employee} />
+      <div className="hz-myprofile-layout hz-myprofile-layout--full">
         <div className="hz-myprofile-main">
       <Tabs items={availableTabs} value={tab} onChange={changeTab} />
 
@@ -278,44 +277,40 @@ function formatTenure(dateOfJoining) {
   return `${parts.join(' ')} tenure`;
 }
 
-/** Left column: how to reach the person and where they sit in the organisation. */
-function ProfileAside({ employee }) {
+/**
+ * One line in the header with how to reach the person and where they sit: email, phone, office address,
+ * manager and direct reports. (Previously a separate left column that left half the page empty.)
+ */
+function ProfileContactLine({ employee }) {
   const reports = employee.directReports || [];
   return (
-    <aside className="hz-myprofile-aside" aria-label="Contact and reporting">
-      <section className="hz-myprofile-panel">
-        <h2>Contact</h2>
-        <ProfileContact icon={Mail} label="Work email" value={employee.email} href={employee.email ? `mailto:${employee.email}` : null} />
-        <ProfileContact icon={Phone} label="Phone" value={employee.phone} href={employee.phone ? `tel:${employee.phone.replace(/s+/g, '')}` : null} />
-        <ProfileContact icon={MapPin} label="Address" value={employee.address} />
-      </section>
-      <section className="hz-myprofile-panel">
-        <h2>Reporting</h2>
-        <ProfileContact icon={Users} label="Reports to" value={employee.reportingManagerName} />
-        <div className="hz-myprofile-contact">
-          <Network size={15} aria-hidden="true" />
-          <span>
-            <small>Direct reports</small>
-            {reports.length === 0 ? <strong>None</strong> : (
-              <span className="hz-myprofile-people">
-                {reports.slice(0, 5).map((r) => (
-                  <Link key={r.id} to={`/employees/${r.id}`} title={r.fullName}><Avatar name={r.fullName} src={r.profilePhotoUrl} size="sm" /></Link>
-                ))}
-                {reports.length > 5 && <span className="hz-myprofile-people__more">+{reports.length - 5}</span>}
-              </span>
-            )}
-          </span>
-        </div>
-      </section>
-    </aside>
+    <dl className="hz-profile-contactline" aria-label="Contact and reporting">
+      <ContactItem icon={Mail} label="Email" value={employee.email} href={employee.email ? `mailto:${employee.email}` : null} />
+      <ContactItem icon={Phone} label="Phone" value={employee.phone} href={employee.phone ? `tel:${employee.phone.replace(/\s+/g, '')}` : null} />
+      <ContactItem icon={Users} label="Reports to" value={employee.reportingManagerName} />
+      <div className="hz-profile-contactline__item">
+        <dt><Network size={14} aria-hidden="true" /> Direct reports</dt>
+        <dd>
+          {reports.length === 0 ? <span className="is-empty">None</span> : (
+            <span className="hz-myprofile-people">
+              {reports.slice(0, 5).map((r) => (
+                <Link key={r.id} to={`/employees/${r.id}`} title={r.fullName}><Avatar name={r.fullName} src={r.profilePhotoUrl} size="sm" /></Link>
+              ))}
+              {reports.length > 5 && <span className="hz-myprofile-people__more">+{reports.length - 5}</span>}
+            </span>
+          )}
+        </dd>
+      </div>
+      {employee.address && <ContactItem icon={MapPin} label="Address" value={employee.address} wide />}
+    </dl>
   );
 }
 
-function ProfileContact({ icon: Icon, label, value, href }) {
+function ContactItem({ icon: Icon, label, value, href, wide = false }) {
   return (
-    <div className="hz-myprofile-contact">
-      <Icon size={15} aria-hidden="true" />
-      <span><small>{label}</small>{value && href ? <a href={href}>{value}</a> : <strong className={value ? '' : 'is-empty'}>{value || 'Not set'}</strong>}</span>
+    <div className={`hz-profile-contactline__item${wide ? ' hz-profile-contactline__item--wide' : ''}`}>
+      <dt><Icon size={14} aria-hidden="true" /> {label}</dt>
+      <dd>{value && href ? <a href={href}>{value}</a> : <span className={value ? '' : 'is-empty'}>{value || 'Not set'}</span>}</dd>
     </div>
   );
 }
@@ -363,8 +358,8 @@ function OverviewTab({ employee }) {
     <div className="row g-3">
       <div className="col-12">
         <Card title="Account" subtitle="Login access for this employee">
-          <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div><InfoRow icon={Mail} label="Email" value={employee.email} /><InfoRow label="Employee ID" value={employee.employeeCode} /></div>
+          <div className="hz-profile-account d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div className="hz-profile-account__rows"><InfoRow icon={Mail} label="Email" value={employee.email} /><InfoRow label="Employee ID" value={employee.employeeCode} /></div>
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <StatusBadge status={accountStatus} />
               {canResendInvitation && accountStatus !== 'ACTIVE' && accountStatus !== 'DISABLED' && <Button size="sm" icon={Send} loading={sendInvitation.isPending} onClick={() => sendInvitation.mutate()}>{sendInvitation.isPending ? 'Sending' : 'Resend Invitation'}</Button>}

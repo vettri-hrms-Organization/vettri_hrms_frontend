@@ -147,3 +147,75 @@
 .hz-myprofile-setup--busy { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
 .hz-myprofile-setup--busy .hz-myprofile-setup__intro { border-right: 0; text-align: center; }
 .hz-myprofile-setup--busy .hz-myprofile-setup__badge { margin-inline: auto; }
+
+/* ==== Full-width profile (2026-12): contact in the header, tabs and cards use the whole width ==== */
+
+/* Slimmer banner so the person's details appear sooner. */
+.hz-profile .hz-profile-hero__cover { height: 76px !important; }
+.hz-profile .hz-profile-hero__avatar { margin-top: -48px; }
+.hz-profile .hz-profile-hero__avatar .hz-avatar { width: 84px !important; height: 84px !important; font-size: 28px !important; }
+
+/* Contact line: email, phone, manager, direct reports, address. */
+.hz-profile-contactline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 28px 16px;
+  border: 1px solid var(--hz-border);
+  border-radius: 12px;
+  background: var(--hz-surface-subtle);
+}
+.hz-profile-contactline__item {
+  min-width: 0;
+  padding: 10px 16px;
+  border-left: 1px solid var(--hz-border);
+}
+.hz-profile-contactline__item:first-child { border-left: 0; }
+.hz-profile-contactline__item--wide { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--hz-border); }
+.hz-profile-contactline dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 3px;
+  color: var(--hz-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.hz-profile-contactline dt svg { color: var(--hz-primary-600); }
+.hz-profile-contactline dd {
+  margin: 0;
+  overflow: hidden;
+  color: var(--hz-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hz-profile-contactline dd a { color: var(--hz-text-link, var(--hz-primary-600)); text-decoration: none; }
+.hz-profile-contactline dd a:hover { text-decoration: underline; }
+.hz-profile-contactline dd .is-empty { color: var(--hz-text-muted); font-weight: 500; }
+.hz-profile-contactline .hz-myprofile-people { margin-top: 0; flex-wrap: nowrap; }
+
+/* Body: one column, so the tabs fit on one line and cards get the full width. */
+.hz-myprofile-layout.hz-myprofile-layout--full { grid-template-columns: minmax(0, 1fr) !important; }
+.hz-myprofile-layout--full .hz-tabs { flex-wrap: wrap; overflow: visible !important; scrollbar-width: none; }
+.hz-myprofile-layout--full .hz-tabs::-webkit-scrollbar { display: none; }
+
+/* Cards side by side line up at the same height instead of leaving holes. */
+.hz-myprofile-main .row > [class*="col-"] { display: flex; flex-direction: column; }
+.hz-myprofile-main .row > [class*="col-"] > .hz-card { flex: 1 1 auto; }
+
+/* Account card: email no longer squeezed into a narrow column. */
+.hz-profile-account__rows { flex: 1 1 360px; min-width: 0; max-width: 560px; }
+
+@media (max-width: 1199.98px) {
+  .hz-profile-contactline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hz-profile-contactline__item:nth-child(3) { border-left: 0; }
+  .hz-profile-contactline__item:nth-child(n + 3) { border-top: 1px solid var(--hz-border); }
+}
+@media (max-width: 767.98px) {
+  .hz-profile-contactline { grid-template-columns: minmax(0, 1fr); margin: 0 18px 14px; }
+  .hz-profile-contactline__item { border-left: 0; }
+  .hz-profile-contactline__item + .hz-profile-contactline__item { border-top: 1px solid var(--hz-border); }
+  .hz-profile .hz-profile-hero__cover { height: 60px !important; }
+}
