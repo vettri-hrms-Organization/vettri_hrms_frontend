@@ -63,13 +63,15 @@ window.addEventListener('vite:preloadError', (event) => {
 });
 
 class AppErrorBoundary extends React.Component {
-  state = { hasError: false };
+  state = { hasError: false, message: '' };
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    // Keep the message so support can see what failed (no stack, no data).
+    return { hasError: true, message: String(error?.message || error || '').slice(0, 300) };
   }
 
-  componentDidCatch(error) {
+  componentDidCatch(error, info) {
+    console.error('Vettri workspace error:', error, info?.componentStack);
     if (isChunkLoadError(error)) reloadForNewBuild();
   }
 
@@ -83,6 +85,12 @@ class AppErrorBoundary extends React.Component {
           <h1 className="hz-state__title">Something went wrong</h1>
           <p className="hz-state__description">The workspace could not render this screen. Reload to try again.</p>
           <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>Reload workspace</button>
+          {this.state.message && (
+            <details className="mt-3 text-start small" style={{ color: 'var(--hz-text-muted)' }}>
+              <summary>Technical details</summary>
+              <code style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{this.state.message}</code>
+            </details>
+          )}
         </div>
       </div>
     );
