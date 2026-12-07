@@ -1,0 +1,11 @@
+/* Fingerprint / face check-in. Tokens only, so dark mode follows. */
+.hz-passkey-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; color: var(--hz-text-secondary); font-size: 12.5px; }
+.hz-passkey-line svg { color: var(--hz-primary-600); }
+.hz-passkey-line.is-warning { color: var(--hz-warning-700, #92400e); }
+.hz-passkey-line.is-warning svg { color: inherit; }
+.hz-passkey__list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.hz-passkey__list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--hz-border); border-radius: 10px; background: var(--hz-surface-subtle); }
+.hz-passkey__list li > span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.hz-passkey__list strong { color: var(--hz-text-primary); font-size: 14px; }
+.hz-passkey__list small { color: var(--hz-text-muted); font-size: 12px; }
+.hz-passkey__note { margin: 14px 0 0; color: var(--hz-text-muted); font-size: 12.5px; }

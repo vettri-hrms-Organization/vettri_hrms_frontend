@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LocateFixed, MapPin, Pencil, Plus, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { departmentsApi, designationsApi, teamsApi } from '../api/endpoints/organization';
-import { attendanceApi } from '../api/endpoints/attendance';
+import { attendanceApi, passkeysApi } from '../api/endpoints/attendance';
 import { useAuth } from '../hooks/useAuth';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
@@ -95,6 +95,7 @@ function AttendancePolicyPanel({ canManage }) {
     gracePeriodMinutes: 10,
     requireSelfieAtCheckIn: false,
     selfieRetentionDays: 90,
+    checkInVerification: 'LOCATION',
   });
 
   useEffect(() => {
@@ -106,6 +107,7 @@ function AttendancePolicyPanel({ canManage }) {
         gracePeriodMinutes: policy.gracePeriodMinutes,
         requireSelfieAtCheckIn: !!policy.requireSelfieAtCheckIn,
         selfieRetentionDays: policy.selfieRetentionDays ?? 90,
+        checkInVerification: policy.checkInVerification || 'LOCATION',
       });
     }
   }, [policy]);
@@ -194,6 +196,16 @@ function AttendancePolicyPanel({ canManage }) {
                 {[...new Set([7, 15, 30, 60, 90, 180, 365, form.selfieRetentionDays])].sort((a, b) => a - b).map((days) => <option key={days} value={days}>{days} days</option>)}
               </select>
               <small className="text-muted-hz">Older selfies are deleted automatically every night.</small>
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label" htmlFor="attendance-verification">Verify who is checking in</label>
+              <select id="attendance-verification" className="form-select" value={form.checkInVerification} disabled={!canManage} onChange={(event) => setForm({ ...form, checkInVerification: event.target.value })}>
+                <option value="LOCATION">Location only</option>
+                <option value="PASSKEY">Fingerprint / face on the employee's phone + location</option>
+              </select>
+              <small className="text-muted-hz">
+                Each employee registers their phone once; check-in then asks for the phone's own fingerprint or face unlock, so nobody can check in for someone else. Fingerprints and faces never leave the phone. To also block fake-GPS apps, add the office network under Office locations.
+              </small>
             </div>
           </div>
           {canManage && <div className="d-flex justify-content-end"><Button onClick={() => save.mutate(form)} loading={save.isPending}>Save attendance policy</Button></div>}
@@ -588,6 +600,19 @@ function OfficeLocationsPanel({ canCreate, canUpdate, canDeactivate }) {
     }
   }
 
+  // The office's public IP as seen by the server (use while on the office Wi-Fi); added to the list, not replacing it.
+  async function fillCurrentNetwork() {
+    try {
+      const { ip } = await passkeysApi.currentNetwork();
+      setForm((current) => {
+        const existing = (current.allowedNetworks || '').split(/[,\s]+/).filter(Boolean);
+        return existing.includes(ip) ? current : { ...current, allowedNetworks: [...existing, ip].join(', ') };
+      });
+    } catch {
+      toast.error('Could not read this network. Type the office IP address instead.');
+    }
+  }
+
   function useCurrentLocation() {
     setLocationMessage('');
     if (!navigator.geolocation) {
@@ -616,7 +641,7 @@ function OfficeLocationsPanel({ canCreate, canUpdate, canDeactivate }) {
 
   function editLocation(location) {
     setEditingLocation(location);
-    setForm({ name: location.name || '', address: location.address || '', city: location.city || '', state: location.state || '', country: location.country || '', latitude: String(location.latitude), longitude: String(location.longitude), allowedRadiusMeters: location.allowedRadiusMeters || 150 });
+    setForm({ name: location.name || '', address: location.address || '', city: location.city || '', state: location.state || '', country: location.country || '', latitude: String(location.latitude), longitude: String(location.longitude), allowedRadiusMeters: location.allowedRadiusMeters || 150, allowedNetworks: location.allowedNetworks || '' });
     setSearch(location.address || '');
     setShowForm(true);
   }
@@ -630,7 +655,7 @@ function OfficeLocationsPanel({ canCreate, canUpdate, canDeactivate }) {
       toast.warning('Enter an office name, pick a location on the map, and set a radius between 10 and 5,000 metres.');
       return;
     }
-    save.mutate({ id: editingLocation?.id, payload: { ...form, name: form.name.trim(), latitude, longitude, allowedRadiusMeters: radius } });
+    save.mutate({ id: editingLocation?.id, payload: { ...form, name: form.name.trim(), latitude, longitude, allowedRadiusMeters: radius, allowedNetworks: (form.allowedNetworks || '').trim() || null } });
   }
 
   return (
@@ -685,6 +710,14 @@ function OfficeLocationsPanel({ canCreate, canUpdate, canDeactivate }) {
             <div className="col-12 col-md-4"><label className="form-label" htmlFor="office-latitude">Latitude</label><input id="office-latitude" className="form-control" value={form.latitude} placeholder="Selected on map" readOnly required /></div>
             <div className="col-12 col-md-4"><label className="form-label" htmlFor="office-longitude">Longitude</label><input id="office-longitude" className="form-control" value={form.longitude} placeholder="Selected on map" readOnly required /></div>
             <div className="col-12 col-md-4"><label className="form-label" htmlFor="office-radius">Allowed radius</label><div className="input-group"><input id="office-radius" className="form-control" type="number" min="10" max="5000" value={form.allowedRadiusMeters} onChange={(event) => setForm({ ...form, allowedRadiusMeters: event.target.value })} required /><span className="input-group-text">meters</span></div></div>
+            <div className="col-12">
+              <label className="form-label" htmlFor="office-networks">Office network <span className="text-muted-hz">(optional)</span></label>
+              <div className="input-group">
+                <input id="office-networks" className="form-control" value={form.allowedNetworks || ''} maxLength={500} placeholder="e.g. 49.36.12.10 or 49.36.12.0/24" onChange={(event) => setForm({ ...form, allowedNetworks: event.target.value })} />
+                <button type="button" className="btn btn-outline-secondary" onClick={fillCurrentNetwork}>Use this network</button>
+              </div>
+              <small className="text-muted-hz">When set, check-ins here must come from the office Wi-Fi, which fake-GPS apps cannot get around. Click "Use this network" while connected to the office Wi-Fi. Leave empty to allow any connection.</small>
+            </div>
           </div>
         </div>
 
@@ -694,13 +727,13 @@ function OfficeLocationsPanel({ canCreate, canUpdate, canDeactivate }) {
     {isLoading && <SkeletonText lines={4} />}
     {isError && <ErrorState description="Couldn't load office locations. Check your access or try again." onRetry={refetch} />}
     {!isLoading && !isError && locations?.length === 0 && <EmptyState icon={MapPin} title="No office locations yet" description={canCreate ? 'Add your first office and its GPS coordinates above.' : 'No office locations have been added.'} />}
-    {!isLoading && !isError && locations?.map((location) => <Row key={location.id} left={location.name} sub={`${location.latitude}, ${location.longitude} · ${location.allowedRadiusMeters}m radius`} right={location.address || 'No address'} active={location.active} onEdit={canUpdate ? () => editLocation(location) : undefined} onToggleActive={canDeactivate ? () => toggle.mutate({ id: location.id, active: location.active }) : undefined} toggling={toggle.isPending} />)}
+    {!isLoading && !isError && locations?.map((location) => <Row key={location.id} left={location.name} sub={`${location.latitude}, ${location.longitude} · ${location.allowedRadiusMeters}m radius${location.allowedNetworks ? ' · Office network only' : ''}`} right={location.address || 'No address'} active={location.active} onEdit={canUpdate ? () => editLocation(location) : undefined} onToggleActive={canDeactivate ? () => toggle.mutate({ id: location.id, active: location.active }) : undefined} toggling={toggle.isPending} />)}
   </Panel>
   );
 }
 
 function emptyOfficeLocation() {
-  return { name: '', address: '', city: '', state: '', country: '', latitude: '', longitude: '', allowedRadiusMeters: 150 };
+  return { name: '', address: '', city: '', state: '', country: '', latitude: '', longitude: '', allowedRadiusMeters: 150, allowedNetworks: '' };
 }
 
 function Panel({ title, showForm, onToggleForm, form, children, canManage = true, canAdd = canManage }) {

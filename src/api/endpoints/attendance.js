@@ -59,3 +59,15 @@ export const devicesApi = {
   register: (payload) => axiosClient.post('/api/devices', payload).then((res) => res.data),
   rename: (id, deviceName) => axiosClient.patch(`/api/devices/${id}/rename`, { deviceName }).then((res) => res.data),
 };
+
+/** Phone fingerprint / face unlock ("passkey") for verified check-in. See utils/passkey.js. */
+export const passkeysApi = {
+  status: () => axiosClient.get('/api/attendance/passkeys/status').then((res) => res.data),
+  registerOptions: () => axiosClient.post('/api/attendance/passkeys/register/options').then((res) => res.data),
+  register: (payload) => axiosClient.post('/api/attendance/passkeys/register', payload).then((res) => res.data),
+  remove: (id) => axiosClient.delete(`/api/attendance/passkeys/${id}`),
+  checkInOptions: () => axiosClient.post('/api/attendance/passkeys/check-in/options', null, { _skipOfflineQueue: true }).then((res) => res.data),
+  employeeDevices: (employeeId) => axiosClient.get(`/api/attendance/passkeys/employee/${employeeId}`).then((res) => res.data),
+  removeEmployeeDevice: (employeeId, id) => axiosClient.delete(`/api/attendance/passkeys/employee/${employeeId}/${id}`),
+  currentNetwork: () => axiosClient.get('/api/attendance/passkeys/network').then((res) => res.data),
+};

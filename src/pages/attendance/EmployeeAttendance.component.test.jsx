@@ -15,7 +15,7 @@ const { attendanceApi, dailyAttendanceApi } = vi.hoisted(() => ({
   dailyAttendanceApi: { mine: vi.fn() },
 }));
 
-vi.mock('../../api/endpoints/attendance', () => ({ attendanceApi }));
+vi.mock('../../api/endpoints/attendance', () => ({ attendanceApi, passkeysApi: { status: vi.fn().mockResolvedValue({ required: false, registered: false, devices: [] }), checkInOptions: vi.fn() } }));
 vi.mock('../../api/endpoints/shifts', () => ({ dailyAttendanceApi }));
 vi.mock('../../api/endpoints/timesheets', () => ({ timesheetsApi: { settings: vi.fn().mockResolvedValue({ enabled: false }) } }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));

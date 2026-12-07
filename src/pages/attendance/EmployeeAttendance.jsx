@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Clock3, FileText, Home, LogIn, LogOut, MapPin, RefreshCw } from 'lucide-react';
+import { CalendarDays, Clock3, FileText, Fingerprint, Home, LogIn, LogOut, MapPin, RefreshCw } from 'lucide-react';
 import { attendanceApi } from '../../api/endpoints/attendance';
 import { dailyAttendanceApi } from '../../api/endpoints/shifts';
 import Dialog from '../../components/ui/Dialog';
@@ -20,6 +20,8 @@ import { AttendanceCalendar, AttendanceLog, AttendancePolicyDialog, AttendanceSt
 import './my-attendance.css';
 import { timesheetsApi } from '../../api/endpoints/timesheets';
 import LogWorkDialog from '../timesheets/LogWorkDialog';
+import { PasskeyDevicesDialog, PasskeyStatusLine, usePasskeyStatus } from '../../components/attendance/PasskeyDevices';
+import { passkeyErrorMessage, prefetchCheckInChallenge, signCheckIn } from '../../utils/passkey';
 
 const GOOD_ACCURACY_METERS = 100;
 const MAX_ACCEPTABLE_ACCURACY_METERS = 200;
@@ -198,6 +200,25 @@ export default function EmployeeAttendance() {
   const timesheetSettings = useQuery({ queryKey: ['timesheet-settings'], queryFn: timesheetsApi.settings, staleTime: 10 * 60 * 1000, retry: false });
   const [locationStatus, setLocationStatus] = useState('idle');
   const [selfieOpen, setSelfieOpen] = useState(false);
+  // Verified check-in: when the company requires it, the phone's fingerprint / face unlock signs each check-in.
+  const passkeyStatus = usePasskeyStatus();
+  const passkeyRequired = !!passkeyStatus.data?.required;
+  const [passkeyOpen, setPasskeyOpen] = useState(false);
+  const [verifyingIdentity, setVerifyingIdentity] = useState(false);
+  // Challenge fetched before the tap, and the signed answer waiting for the selfie step (single use).
+  const passkeyChallengeRef = useRef(null);
+  const signedPasskeyRef = useRef(null);
+  const passkeyReady = passkeyRequired && !!passkeyStatus.data?.registered;
+  useEffect(() => {
+    if (!passkeyReady) return undefined;
+    let cancelled = false;
+    const load = () => prefetchCheckInChallenge()
+      .then((c) => { if (!cancelled) passkeyChallengeRef.current = c; })
+      .catch(() => { /* fetched again on tap */ });
+    load();
+    const timer = window.setInterval(load, 3 * 60 * 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [passkeyReady]);
   // Last confirmed selfie, reused by "Try again" after a location error so the employee isn't asked twice.
   const lastSelfieRef = useRef(null);
   const todayIst = istToday();
@@ -232,13 +253,14 @@ export default function EmployeeAttendance() {
   const checkIn = useMutation({
     // Selfie travels as a base64 JPEG data URL in the existing JSON body (`selfieImage`),
     // alongside the GPS fields - see AttendanceCheckInRequest on the backend.
-    mutationFn: async ({ selfieImage } = {}) => {
+    mutationFn: async ({ selfieImage, passkey } = {}) => {
       setLocationStatus('locating');
       try {
         const location = mode === 'OFFICE' ? await acquireBestLocation((status) => setLocationStatus(status)) : {};
         setLocationStatus('verifying');
         const payload = { ...location, source: location.source || 'WEB_DESKTOP', workingMode: mode, wfh: mode === 'WFH', officeLocationId: locations.data?.[0]?.id };
         if (selfieImage) payload.selfieImage = selfieImage;
+        if (passkey) Object.assign(payload, passkey);
         if (import.meta.env.DEV) {
           console.debug('[attendance] check-in location diagnostics', {
             latitude: payload.latitude,
@@ -264,6 +286,13 @@ export default function EmployeeAttendance() {
     },
     onError: (error) => {
       const serverMessage = error.response?.data?.message;
+      const passkeyError = passkeyErrorMessage(error);
+      if (passkeyError) {
+        setSelfieOpen(false);
+        if (serverMessage === 'PASSKEY_NOT_REGISTERED' || serverMessage === 'PASSKEY_REQUIRED') setPasskeyOpen(true);
+        setMessage({ type: 'error', code: 'PASSKEY', text: passkeyError });
+        return;
+      }
       const selfieError = selfieErrorMessage(serverMessage);
       if (selfieError) {
         lastSelfieRef.current = null;
@@ -334,26 +363,60 @@ export default function EmployeeAttendance() {
   const requireSelfie = !!policy.data?.requireSelfieAtCheckIn;
   const shiftToday = todayShift.data?.[0];
 
-  function startCheckIn() {
+  /**
+   * Fingerprint / face first, straight from the tap (Safari only opens Face ID / Touch ID from a tap), then
+   * selfie and location. The signed answer is single use, so every attempt asks again.
+   */
+  async function verifyIdentity() {
+    if (!passkeyRequired) return true;
+    if (!passkeyStatus.data?.registered) {
+      setPasskeyOpen(true);
+      return false;
+    }
+    setVerifyingIdentity(true);
+    try {
+      const prefetched = passkeyChallengeRef.current;
+      passkeyChallengeRef.current = null;
+      signedPasskeyRef.current = await signCheckIn(prefetched);
+      prefetchCheckInChallenge().then((c) => { passkeyChallengeRef.current = c; }).catch(() => {});
+      return true;
+    } catch (error) {
+      setMessage({ type: 'error', code: 'PASSKEY', text: passkeyErrorMessage(error) || 'Fingerprint / face check could not be completed. Try again.' });
+      return false;
+    } finally {
+      setVerifyingIdentity(false);
+    }
+  }
+
+  function takePasskey() {
+    const signed = signedPasskeyRef.current;
+    signedPasskeyRef.current = null;
+    return signed || undefined;
+  }
+
+  async function startCheckIn() {
     setMessage(null);
+    if (!(await verifyIdentity())) return;
     if (requireSelfie) {
       setSelfieOpen(true);
       return;
     }
-    checkIn.mutate({});
+    checkIn.mutate({ passkey: takePasskey() });
   }
 
   function confirmSelfie(dataUrl) {
     lastSelfieRef.current = dataUrl;
-    checkIn.mutate({ selfieImage: dataUrl });
+    checkIn.mutate({ selfieImage: dataUrl, passkey: takePasskey() });
   }
 
-  function retryCheckIn() {
+  async function retryCheckIn() {
+    setMessage(null);
+    if (!(await verifyIdentity())) return;
     if (requireSelfie && !lastSelfieRef.current) {
       setSelfieOpen(true);
       return;
     }
-    checkIn.mutate({ selfieImage: lastSelfieRef.current || undefined });
+    checkIn.mutate({ selfieImage: lastSelfieRef.current || undefined, passkey: takePasskey() });
   }
 
   function selfieErrorMessage(serverMessage) {
@@ -391,6 +454,7 @@ export default function EmployeeAttendance() {
   return (
     <div className="hz-my-att">
       {logWork && <LogWorkDialog onClose={() => setLogWork(false)} />}
+      <PasskeyDevicesDialog open={passkeyOpen} onClose={() => setPasskeyOpen(false)} />
       <Dialog
         open={selfieOpen}
         onClose={() => { if (!checkIn.isPending) setSelfieOpen(false); }}
@@ -410,7 +474,7 @@ export default function EmployeeAttendance() {
 
       <PageHeader eyebrow="Self service" title="My Attendance" description="Check in, see how your week is going, and keep your attendance record right." actions={<Button variant="secondary" size="sm" icon={RefreshCw} onClick={() => { today.refetch(); history.refetch(); context.refetch(); policy.refetch(); wfhRequests.refetch(); regularizations.refetch(); queryClient.invalidateQueries({ queryKey: ['attendance-daily-me'] }); }}>Refresh</Button>} />
 
-      {message && <div className={`alert ${message.type === 'error' ? 'alert-danger' : 'alert-success'} mb-0`} role="status">{message.text}{message.type === 'error' && (message.code?.startsWith('LOCATION_') || message.code === 'SELFIE') && <button type="button" className="btn btn-link p-0 ms-2" onClick={retryCheckIn}>Try again</button>}</div>}
+      {message && <div className={`alert ${message.type === 'error' ? 'alert-danger' : 'alert-success'} mb-0`} role="status">{message.text}{message.type === 'error' && (message.code?.startsWith('LOCATION_') || message.code === 'SELFIE' || message.code === 'PASSKEY') && <button type="button" className="btn btn-link p-0 ms-2" onClick={retryCheckIn}>Try again</button>}</div>}
 
       <section className="hz-my-att__top">
         <div>
@@ -436,8 +500,8 @@ export default function EmployeeAttendance() {
                   </div>
                   {canWebCheckIn && requireSelfie && !session && <div className="hz-my-att__muted">A selfie is required when you check in.</div>}
                   <div className="hz-my-att__punch-buttons">
-                    {canWebCheckIn && <Button icon={LogIn} onClick={startCheckIn} loading={checkIn.isPending} disabled={!!session || busy || context.data.attendanceStatus === 'BIOMETRIC_PUNCHED'}>
-                      {checkIn.isPending ? (locationStatus === 'locating' ? 'Getting your location…' : locationStatus === 'improving' ? 'Improving location accuracy…' : 'Verifying location…') : 'Check in'}
+                    {canWebCheckIn && <Button icon={passkeyRequired ? Fingerprint : LogIn} onClick={startCheckIn} loading={checkIn.isPending || verifyingIdentity} disabled={!!session || busy || verifyingIdentity || context.data.attendanceStatus === 'BIOMETRIC_PUNCHED'}>
+                      {verifyingIdentity ? 'Confirm with fingerprint / face…' : checkIn.isPending ? (locationStatus === 'locating' ? 'Getting your location…' : locationStatus === 'improving' ? 'Improving location accuracy…' : 'Verifying location…') : 'Check in'}
                     </Button>}
                     {canSelfCheckOut && <Button variant="secondary" icon={LogOut} onClick={() => checkOut.mutate()} loading={checkOut.isPending} disabled={!session || busy}>Check out</Button>}
                   </div>
@@ -447,6 +511,7 @@ export default function EmployeeAttendance() {
                       <button type="button" className={mode === 'WFH' ? 'is-active' : ''} onClick={() => setMode('WFH')}><Home size={14} aria-hidden="true" /> Work from home</button>
                     </div>
                   )}
+                  {canWebCheckIn && <PasskeyStatusLine status={passkeyStatus.data} onManage={() => setPasskeyOpen(true)} />}
                   {!context.data.allowedWebCheckIn && context.data.requiresBiometric && <div className="hz-my-att__muted">Biometric attendance required. Mark attendance on your assigned device.</div>}
                 </div>
               )}
