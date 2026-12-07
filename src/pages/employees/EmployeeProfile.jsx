@@ -1059,64 +1059,66 @@ function LeaveTab({ employee, onApplyLeave }) {
 
   return (
     <div className="row g-3">
+      {/* Summary on the left, one card per leave type filling the rest of the row. */}
       <div className="col-12">
-        <div className="hz-leave-widget__hero" style={{ marginBottom: 0 }}>
-          <div className="hz-leave-widget__meta">
-            <span className="hz-leave-widget__eyebrow">Total available</span>
-            <div className="hz-leave-widget__total">
+        <section className="hz-leave-summary" aria-label="Leave balance">
+          <div className="hz-leave-summary__total">
+            <span className="hz-leave-summary__eyebrow">Total available</span>
+            <div className="hz-leave-summary__number">
               <strong>{formatLeaveNumber(totalAvailable)}</strong>
               <span>days</span>
             </div>
-            <p>{leaveBalances.length ? `Across ${leaveBalances.length} leave type${leaveBalances.length === 1 ? '' : 's'}` : 'No leave balances available'}</p>
-            <div className="hz-leave-widget__actions">
-              <button type="button" className="hz-leave-widget__action hz-leave-widget__action--primary" onClick={onApplyLeave}>Request leave</button>
-              <Link to={historyLink} className="hz-leave-widget__action hz-leave-widget__action--secondary">View History</Link>
+            <p>{leaveBalances.length ? `Across ${leaveBalances.length} leave type${leaveBalances.length === 1 ? '' : 's'} in ${year}` : 'No leave balances available'}</p>
+            <div className="hz-leave-summary__actions">
+              <Button size="sm" icon={Plus} onClick={onApplyLeave}>Request leave</Button>
+              <Link to={historyLink} className="btn btn-sm btn-outline-secondary">View history</Link>
             </div>
           </div>
 
           {balancesLoading ? (
-            <div className="hz-leave-widget__capsule-row hz-leave-widget__capsule-row--skeleton" aria-label="Loading leave balances">
-              {[1, 2, 3, 4].map((item) => (
-                <div className="hz-leave-capsule hz-leave-capsule--skeleton" key={item}>
-                  <div className="skeleton" style={{ width: 42, height: 16, borderRadius: 999, background: 'var(--hz-gray-200)' }} />
-                  <div className="skeleton" style={{ width: 30, height: 120, borderRadius: 18, background: 'var(--hz-gray-200)' }} />
-                  <div className="skeleton" style={{ width: 54, height: 16, borderRadius: 999, background: 'var(--hz-gray-200)' }} />
-                </div>
-              ))}
+            <div className="hz-leave-summary__types" aria-label="Loading leave balances">
+              {[1, 2, 3].map((item) => <div className="hz-leave-type hz-leave-type--loading" key={item}><SkeletonText lines={3} /></div>)}
             </div>
           ) : leaveBalances.length ? (
-            <div className="hz-leave-widget__capsule-row" aria-label="Leave balances by type">
+            <ul className="hz-leave-summary__types" aria-label="Leave balances by type">
               {leaveBalances.map((balance, index) => {
                 const available = Number(balance.remainingDays) || 0;
                 const used = Number(balance.usedDays) || 0;
+                const pending = pendingByType[balance.leaveTypeName] || 0;
                 const total = (Number(balance.allocatedDays) || 0) + (Number(balance.carriedForwardDays) || 0);
                 const percentage = total > 0 ? Math.min(100, Math.max(0, (available / total) * 100)) : 0;
                 const accent = categoricalColor(index);
                 const code = getLeaveCode(balance.leaveTypeName);
 
                 return (
-                  <div key={balance.leaveTypeId || `${balance.leaveTypeName}-${index}`} className="hz-leave-capsule" tabIndex={0} role="listitem" aria-label={`${balance.leaveTypeName}: ${formatLeaveNumber(available)} days available, ${formatLeaveNumber(used)} used, ${formatLeaveNumber(pendingByType[balance.leaveTypeName] || 0)} pending, ${formatLeaveNumber(total)} total.`}>
-                    <div className="hz-leave-capsule__value">{formatLeaveNumber(available)}</div>
-                    <div className="hz-leave-capsule__tube" aria-hidden="true">
-                      <div className="hz-leave-capsule__fill" style={{ '--hz-leave-fill-height': `${percentage}%`, '--hz-leave-fill-color': accent }} />
+                  <li key={balance.leaveTypeId || `${balance.leaveTypeName}-${index}`} className="hz-leave-type" style={{ '--hz-leave-accent': accent }}
+                    aria-label={`${balance.leaveTypeName}: ${formatLeaveNumber(available)} of ${formatLeaveNumber(total)} days available, ${formatLeaveNumber(used)} used, ${formatLeaveNumber(pending)} pending.`}>
+                    <div className="hz-leave-type__head">
+                      <span className="hz-leave-type__code">{code}</span>
+                      <span className="hz-leave-type__name">{balance.leaveTypeName}</span>
                     </div>
-                    <div className="hz-leave-capsule__meta">
-                      <span>{code}</span>
-                      <small>{balance.leaveTypeName}</small>
+                    <div className="hz-leave-type__value">
+                      <strong>{formatLeaveNumber(available)}</strong>
+                      <span>of {formatLeaveNumber(total)} days left</span>
                     </div>
-                  </div>
+                    <div className="hz-leave-type__bar" aria-hidden="true"><span style={{ width: `${percentage}%` }} /></div>
+                    <div className="hz-leave-type__foot">
+                      <span>Used <b>{formatLeaveNumber(used)}</b></span>
+                      <span>Pending <b>{formatLeaveNumber(pending)}</b></span>
+                    </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ) : (
-            <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 180 }}>
+            <div className="hz-leave-summary__empty">
               <EmptyState icon={CalendarDays} title="No leave balances available" description="No leave data is available for this employee yet." />
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      <div className="col-12 col-lg-7">
+      <div className="col-12">
         <Card title="Request History">
           {requestsLoading && <SkeletonText lines={4} />}
           {!requestsLoading && requests?.length === 0 && (
