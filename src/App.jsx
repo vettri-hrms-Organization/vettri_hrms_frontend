@@ -79,7 +79,7 @@ const SettingsOrganization = lazy(() => import('./pages/SettingsOrganization'));
 const SettingsLeave = lazy(() => import('./pages/SettingsLeave'));
 const SettingsAudit = lazy(() => import('./pages/SettingsAudit'));
 import NotFound from './pages/NotFound';
-const Onboarding = lazy(() => import('./pages/Onboarding'));
+const Onboarding = lazy(() => import('./pages/setup/SetupWizard'));
 import PageLoader from './components/ui/PageLoader';
 const SupportInfo = lazy(() => import('./pages/SupportInfo'));
 const SettingsPreferences = lazy(() => import('./pages/SettingsPreferences'));

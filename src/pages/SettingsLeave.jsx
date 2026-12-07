@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Zap, SlidersHorizontal } from 'lucide-react';
 import { leaveTypesApi, leavePolicyApi } from '../api/endpoints/leave';
@@ -22,7 +23,9 @@ const TABS = [
 ];
 
 export default function SettingsLeave() {
-  const [tab, setTab] = useState('types');
+  // ?tab=holidays (from the setup checklist and other deep links) opens that tab directly.
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => (TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'types'));
 
   return (
     <div className="hz-admin-page hz-admin-page--leave-settings hz-settings-page d-flex flex-column gap-4">

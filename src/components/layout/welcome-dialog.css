@@ -1,0 +1,22 @@
+/* First-login welcome popup. Tokens only, so dark mode follows. */
+.hz-welcome { display: flex; flex-direction: column; gap: 10px; }
+.hz-welcome__option {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px;
+  border: 1px solid var(--hz-border); border-radius: 12px;
+  background: var(--hz-bg-surface); color: var(--hz-text-primary); text-align: left; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.hz-welcome__option:hover, .hz-welcome__option:focus-visible {
+  border-color: var(--hz-primary-500); background: var(--hz-surface-subtle); transform: translateY(-1px);
+}
+.hz-welcome__option--primary { border-color: rgba(var(--hz-primary-rgb), 0.45); background: rgba(var(--hz-primary-rgb), 0.06); }
+.hz-welcome__option:disabled { opacity: 0.6; cursor: wait; }
+.hz-welcome__icon {
+  display: inline-flex; flex: 0 0 40px; height: 40px; align-items: center; justify-content: center;
+  border-radius: 10px; background: rgba(var(--hz-primary-rgb), 0.12); color: var(--hz-primary-600);
+}
+.hz-welcome__text { display: flex; flex: 1; flex-direction: column; gap: 2px; font-size: 13px; color: var(--hz-text-secondary); }
+.hz-welcome__text strong { font-size: 15px; color: var(--hz-text-primary); }
+.hz-welcome__badge { align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--hz-primary-600); }
+.hz-welcome__arrow { flex: 0 0 auto; color: var(--hz-text-muted); }
+@media (prefers-reduced-motion: reduce) { .hz-welcome__option { transition: none; } .hz-welcome__option:hover { transform: none; } }

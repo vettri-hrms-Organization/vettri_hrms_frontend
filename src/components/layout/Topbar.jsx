@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Bell, ChevronDown, LogOut, UserCircle, Menu, Building2, Sun, Moon, CheckCheck, Circle, Plus, Users, CalendarDays, Briefcase, Sparkles, KeyRound, Download, CalendarCheck2, LifeBuoy, ShieldCheck, Languages } from 'lucide-react';
+import { Search, Bell, ChevronDown, LogOut, UserCircle, Menu, Building2, Sun, Moon, CheckCheck, Circle, Plus, Users, CalendarDays, Briefcase, Sparkles, KeyRound, Download, CalendarCheck2, LifeBuoy, ShieldCheck, Languages, Compass, ListChecks } from 'lucide-react';
+import { useWorkspaceSetup } from './SetupGate';
+import { startProductTour } from '../../api/endpoints/home';
 import { useAuth } from '../../hooks/useAuth';
 import { employeesApi } from '../../api/endpoints/employees';
 import { supportAccessApi } from '../../api/endpoints/supportAccess';
@@ -28,6 +30,7 @@ export default function Topbar({ onOpenMobileNav }) {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [commandCenterOpen, setCommandCenterOpen] = useState(false);
   const [askVettriOpen, setAskVettriOpen] = useState(false);
+  const { setup: workspaceSetup, incomplete: setupIncomplete } = useWorkspaceSetup();
   const [askVettriQuery, setAskVettriQuery] = useState('');
   const [profileLoading, setProfileLoading] = useState(false);
   const pwa = usePwa();
@@ -188,6 +191,19 @@ export default function Topbar({ onOpenMobileNav }) {
       <IosInstallHint open={iosHintOpen} onClose={() => setIosHintOpen(false)} />
 
       <div className="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
+        {setupIncomplete && location.pathname !== '/onboarding' && (
+          <button
+            type="button"
+            className="hz-setup-pill"
+            onClick={() => navigate('/onboarding')}
+            title="Continue workspace setup"
+            aria-label={`Finish setup: ${workspaceSetup?.requiredDone ?? 0} of ${workspaceSetup?.requiredTotal ?? 0} required steps done`}
+          >
+            <ListChecks size={15} aria-hidden="true" />
+            <span className="hz-setup-pill__label">Finish setup</span>
+            <strong>{workspaceSetup?.requiredDone ?? 0}/{workspaceSetup?.requiredTotal ?? 0}</strong>
+          </button>
+        )}
         {quickActions.length > 0 && (
           <div className="position-relative">
             <button
@@ -393,6 +409,16 @@ export default function Topbar({ onOpenMobileNav }) {
                     <Icon size={16} /> {label}
                   </button>
                 ))}
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    window.setTimeout(startProductTour, 50);
+                  }}
+                  className="btn btn-light border-0 w-100 d-flex align-items-center gap-2 text-start px-2 py-2"
+                >
+                  <Compass size={16} /> Take the tour
+                </button>
                 <LanguagePicker />
                 <button
                   role="menuitem"

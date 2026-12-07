@@ -2,7 +2,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SetupProgressScreen, SetupPrompt } from './SetupGate.jsx';
+import { SetupPrompt } from './SetupGate.jsx';
+import SetupProgressScreen from './SetupProgressScreen.jsx';
 
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 5, companyName: 'Xenon Software', roles: ['COMPANY_ADMIN'] } }) }));
 
@@ -58,12 +59,16 @@ describe('SetupPrompt', () => {
 });
 
 describe('SetupProgressScreen', () => {
-  it('shows the percentage, the required steps and the next one to do', () => {
+  it('shows progress and highlights the next step', () => {
     render(<MemoryRouter><SetupProgressScreen setup={setup} /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Set up Xenon Software' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Continue: Designations/ }).getAttribute('href')).toBe('/settings/organization?tab=designations');
+    expect(screen.getByRole('img', { name: '40% of required setup complete' })).toBeTruthy();
+    expect(screen.getByText('2 of 5 complete')).toBeTruthy();
+    expect(screen.getByText('About 7 min left')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Continue setup/ }).getAttribute('href')).toBe('/settings/organization?tab=designations');
+    expect(screen.getByRole('link', { name: /Add designations/ }).getAttribute('href')).toBe('/settings/organization?tab=designations');
+    expect(screen.getByText('Up next')).toBeTruthy();
     expect(screen.getAllByText('Done')).toHaveLength(2);
     expect(screen.queryByText('Run your first payroll')).toBeNull();
-    expect(screen.getByText(/Later, usually by HR: run your first payroll/)).toBeTruthy();
   });
 });

@@ -1,28 +1,5 @@
-/* Workspace setup lock screen and progress strip. Tokens only, so dark mode follows. */
-.hz-setup-lock {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 28px;
-  border: 1px solid var(--hz-border);
-  border-radius: var(--hz-radius-lg);
-  background: var(--hz-bg-surface);
-}
-
-.hz-setup-lock__hero { display: flex; align-items: center; gap: 28px; }
-.hz-setup-lock__intro { min-width: 0; }
-.hz-setup-lock__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  color: var(--hz-primary-600);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-.hz-setup-lock__intro h1 { margin: 0 0 8px; color: var(--hz-text-primary); font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
-.hz-setup-lock__intro p:not(.hz-setup-lock__eyebrow) { max-width: 520px; margin: 0 0 16px; color: var(--hz-text-secondary); font-size: 14px; line-height: 1.55; }
+/* Workspace setup popup and its progress ring. Tokens only, so dark mode follows. */
+
 
 .hz-setup-ring {
   display: grid;
@@ -45,35 +22,7 @@
 }
 .hz-setup-ring__inner strong { color: var(--hz-text-primary); font-size: 28px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .hz-setup-ring__inner span { margin-top: 4px; color: var(--hz-text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-
-.hz-setup-lock__steps { display: flex; flex-direction: column; gap: 8px; margin: 24px 0 0; padding: 0; list-style: none; }
-.hz-setup-lock__steps li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--hz-border);
-  border-radius: var(--hz-radius-md);
-}
-.hz-setup-lock__tick {
-  display: grid;
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: 1px solid var(--hz-border);
-  border-radius: 50%;
-  color: var(--hz-text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-}
-.hz-setup-lock__steps li.is-done .hz-setup-lock__tick { border-color: transparent; background: var(--hz-success-600); color: var(--hz-bg-surface); }
-.hz-setup-lock__copy { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
-.hz-setup-lock__copy strong { color: var(--hz-text-primary); font-size: 14px; }
-.hz-setup-lock__copy span { color: var(--hz-text-secondary); font-size: 12.5px; }
-.hz-setup-lock__steps li.is-done .hz-setup-lock__copy strong { color: var(--hz-text-secondary); }
-.hz-setup-lock__state { color: var(--hz-success-600); font-size: 12px; font-weight: 700; }
-.hz-setup-lock__later { margin: 16px 0 0; color: var(--hz-text-muted); font-size: 12.5px; }
+
 
 .hz-setup-ring--sm { flex-basis: 96px; width: 96px; height: 96px; }
 .hz-setup-ring--sm .hz-setup-ring__inner { width: 76px; height: 76px; }
@@ -97,15 +46,10 @@
 }
 .hz-setup-prompt__body li.is-done .hz-setup-prompt__tick { border-color: transparent; background: var(--hz-success-600); color: var(--hz-bg-surface); }
 
-@media (max-width: 767.98px) {
-  .hz-setup-lock { padding: 18px 16px; }
-  .hz-setup-lock__hero { flex-direction: column; align-items: flex-start; gap: 18px; }
-  .hz-setup-lock__intro h1 { font-size: 22px; }
+@media (max-width: 767.98px) {
   .hz-setup-ring { flex-basis: 108px; width: 108px; height: 108px; }
   .hz-setup-ring__inner { width: 84px; height: 84px; }
-  .hz-setup-ring__inner strong { font-size: 23px; }
-  .hz-setup-lock__steps li { flex-wrap: wrap; }
-  .hz-setup-lock__steps li .btn { margin-left: 42px; }
+  .hz-setup-ring__inner strong { font-size: 23px; }
   .hz-setup-prompt { flex-direction: column; gap: 14px; }
 }
 
@@ -118,3 +62,14 @@
   font-size: 10.5px;
   font-weight: 700;
 }
+
+/* Top-bar "Finish setup 2/5" pill, shown while required setup is open. */
+.hz-setup-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
+  border: 1px solid rgba(var(--hz-primary-rgb), 0.4); border-radius: 99px;
+  background: rgba(var(--hz-primary-rgb), 0.08); color: var(--hz-primary-700, var(--hz-primary-600));
+  font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.hz-setup-pill:hover { background: rgba(var(--hz-primary-rgb), 0.16); }
+.hz-setup-pill strong { font-weight: 700; }
+@media (max-width: 767.98px) { .hz-setup-pill__label { display: none; } }

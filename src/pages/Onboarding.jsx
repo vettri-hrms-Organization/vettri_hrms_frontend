@@ -7,7 +7,8 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import { SkeletonText } from '../components/ui/Skeleton';
 import { homeApi } from '../api/endpoints/home';
-import { SetupProgressScreen, useWorkspaceSetup } from '../components/layout/SetupGate';
+import { useWorkspaceSetup } from '../components/layout/SetupGate';
+import SetupProgressScreen from '../components/layout/SetupProgressScreen';
 
 // Progress comes from the server (GET /api/home/setup) so this page and the home checklist always agree.
 const ICONS = {
