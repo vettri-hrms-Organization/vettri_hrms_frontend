@@ -1,6 +1,7 @@
 // Browser side of verified check-in (WebAuthn passkeys). The phone's own fingerprint / face unlock signs a
 // one-time challenge from the server; no biometric data leaves the device.
 import { passkeysApi } from '../api/endpoints/attendance';
+import { authApi } from '../api/endpoints/auth';
 
 export function isPasskeySupported() {
   return typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials?.create;
@@ -123,4 +124,30 @@ export function passkeyErrorMessage(error) {
   if (code === 'PASSKEY_EXPIRED') return 'The verification took too long. Tap Check in to try again.';
   if (code === 'OFFICE_NETWORK_REQUIRED') return 'Check in from the office Wi-Fi. Your phone is on a different internet connection (mobile data?).';
   return null;
+}
+
+/** Challenge for the login page's "Sign in with fingerprint / face", fetched before the tap (see loginWithPasskey). */
+export async function prefetchPasskeyLogin() {
+  const ceremony = await authApi.passkeyOptions();
+  return { ...ceremony, fetchedAt: Date.now() };
+}
+
+// ---- "Required for HR & admins" (company policy): ask once per device whether fingerprint / face exists.
+let platformCheck = null;
+
+/** Cached: true / false once known. Used to only require registration where it is actually possible. */
+export function checkPlatformAuthenticatorOnce() {
+  if (!platformCheck) platformCheck = hasPlatformAuthenticator();
+  return platformCheck;
+}
+
+const DEFER_KEY = 'vettri.passkeySetup.deferred';
+
+/** "Not on this device" for this sign-in only, for when registration keeps failing on a device. */
+export function deferPasskeySetup(userId) {
+  try { sessionStorage.setItem(DEFER_KEY, String(userId)); } catch { /* storage blocked */ }
+}
+
+export function isPasskeySetupDeferred(userId) {
+  try { return sessionStorage.getItem(DEFER_KEY) === String(userId); } catch { return false; }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Mail, ShieldCheck, Smartphone } from 'lucide-react';
+import { isPasskeySupported, prefetchPasskeyLogin } from '../utils/passkey';
 import { useAuth } from '../hooks/useAuth';
 import { authApi } from '../api/endpoints/auth';
 import LoginBrandPanel from '../components/auth/LoginBrandPanel';
@@ -31,7 +32,7 @@ export function mapMfaError(err) {
 }
 
 export default function Login() {
-  const { login, verifyMfa, isAuthenticated, isLoading } = useAuth();
+  const { login, loginWithPasskey, verifyMfa, isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from
@@ -48,6 +49,18 @@ export default function Login() {
   // Pending second factor ({ mfaToken, methods, maskedEmail, identifier }); the
   // home page's inline sign-in hands one over through navigation state.
   const [mfa, setMfa] = useState(() => location.state?.mfaChallenge || null);
+  // "Sign in with fingerprint / face": the challenge is fetched before the tap so iPhones open Face ID at once.
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const passkeyChallengeRef = useRef(null);
+  const passkeyAvailable = isPasskeySupported();
+  useEffect(() => {
+    if (!passkeyAvailable) return undefined;
+    let cancelled = false;
+    const load = () => prefetchPasskeyLogin().then((c) => { if (!cancelled) passkeyChallengeRef.current = c; }).catch(() => {});
+    load();
+    const timer = window.setInterval(load, 3 * 60 * 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [passkeyAvailable]);
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to={from} replace />;
@@ -56,6 +69,29 @@ export default function Login() {
   function showError(message) {
     setError(message);
     setErrorKey((k) => k + 1);
+  }
+
+  async function handlePasskeySignIn() {
+    setError(null);
+    setPasskeyBusy(true);
+    const prefetched = passkeyChallengeRef.current;
+    passkeyChallengeRef.current = null;
+    try {
+      await loginWithPasskey(prefetched);
+      navigate(from, { replace: true });
+    } catch (err) {
+      const name = err?.name;
+      if (name === 'NotAllowedError' || name === 'AbortError') {
+        showError('Fingerprint / face sign-in was cancelled, or this device has no saved sign-in for Vettri yet. Sign in with your password, then set it up when asked.');
+      } else if (err?.response?.status === 429) {
+        showError('Too many attempts. Please wait a minute and try again.');
+      } else {
+        showError(err?.response?.data?.message || 'Fingerprint / face sign-in did not work. Try again or use your password.');
+      }
+      prefetchPasskeyLogin().then((c) => { passkeyChallengeRef.current = c; }).catch(() => {});
+    } finally {
+      setPasskeyBusy(false);
+    }
   }
 
   async function handleSubmit(event) {
@@ -135,6 +171,18 @@ export default function Login() {
                     role="alert" aria-live="polite">
                     {error}
                   </div>
+                )}
+
+                {passkeyAvailable && (
+                  <>
+                    <button type="button" className="btn btn-outline-primary w-100 py-2 fw-semibold vettri-auth-passkey" onClick={handlePasskeySignIn} disabled={passkeyBusy || submitting}>
+                      <span className="d-inline-flex align-items-center gap-2">
+                        {passkeyBusy ? <Loader2 size={17} /> : <Fingerprint size={18} aria-hidden="true" />}
+                        {passkeyBusy ? 'Waiting for fingerprint / face…' : 'Sign in with fingerprint / face'}
+                      </span>
+                    </button>
+                    <div className="vettri-auth-divider" role="separator"><span>or use your password</span></div>
+                  </>
                 )}
 
                 <form onSubmit={handleSubmit} noValidate>

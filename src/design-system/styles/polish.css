@@ -46,3 +46,8 @@
   border-radius: 8px;
   color: var(--hz-text-primary);
 }
+
+/* Login: "Sign in with fingerprint / face" and the "or use your password" divider. */
+.vettri-auth-passkey { border-width: 1.5px !important; }
+.vettri-auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--hz-text-muted); font-size: 12.5px; }
+.vettri-auth-divider::before, .vettri-auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--hz-border); }

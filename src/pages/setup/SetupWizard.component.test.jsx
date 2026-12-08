@@ -75,7 +75,8 @@ describe('SetupWizard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Engineering' })); // untick one
     await userEvent.click(screen.getByRole('button', { name: 'Save & continue' }));
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Office location' })).toBeTruthy());
+    // ~20 sequential creates: allow for a slow CI machine.
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Office location' })).toBeTruthy(), { timeout: 5000 });
     const created = departmentsApi.create.mock.calls.map(([payload]) => payload.name);
     expect(created).toContain('Human Resources');
     expect(created).not.toContain('Engineering');

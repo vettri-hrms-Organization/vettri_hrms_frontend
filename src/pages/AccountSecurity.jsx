@@ -11,6 +11,7 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../hooks/useAuth';
 import { authApi } from '../api/endpoints/auth';
 import TwoFactorSection from '../components/auth/TwoFactorSection';
+import { RecentSignIns, SignInMethods } from '../components/auth/SignInMethods';
 
 /** Mirrors the backend rule on ChangePasswordRequest / ActivateInvitationRequest. */
 export const PASSWORD_RULES = [
@@ -93,14 +94,17 @@ export default function AccountSecurity() {
       <SectionHeader
         eyebrow="Account"
         title="Security"
-        description="Your password and two-step verification for signing in to Vettri HRMS."
+        description="How you sign in to Vettri HRMS: fingerprint / face, password and two-step verification."
       />
+      {/* Hidden during a forced password change - one thing at a time. */}
+      {!forced && <SignInMethods />}
       {forced && (
         <div role="alert" className="alert alert-warning d-flex align-items-start gap-2 mb-0">
           <ShieldAlert size={18} aria-hidden="true" className="flex-shrink-0 mt-1" />
           <span>You must change your password before you can continue using Vettri HRMS.</span>
         </div>
       )}
+      <div id="change-password" />
       <Card title="Change password" subtitle="You'll stay signed in here; all other sessions will be signed out.">
         <form onSubmit={handleSubmit} noValidate style={{ maxWidth: 460 }}>
           <FormField
@@ -149,7 +153,8 @@ export default function AccountSecurity() {
         </form>
       </Card>
       {/* Hidden during a forced password change - one thing at a time. */}
-      {!forced && <TwoFactorSection />}
+      {!forced && <div id="two-factor"><TwoFactorSection /></div>}
+      {!forced && <RecentSignIns />}
     </PageShell>
   );
 }

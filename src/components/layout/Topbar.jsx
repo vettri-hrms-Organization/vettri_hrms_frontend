@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Bell, ChevronDown, LogOut, UserCircle, Menu, Building2, Sun, Moon, CheckCheck, Circle, Plus, Users, CalendarDays, Briefcase, Sparkles, KeyRound, Download, CalendarCheck2, LifeBuoy, ShieldCheck, Languages, Compass, ListChecks } from 'lucide-react';
+import { Search, Bell, ChevronDown, LogOut, UserCircle, Menu, Building2, Sun, Moon, CheckCheck, Circle, Plus, Users, CalendarDays, Briefcase, Sparkles, Download, CalendarCheck2, LifeBuoy, ShieldCheck, Languages, Compass, ListChecks, Fingerprint } from 'lucide-react';
 import { useWorkspaceSetup } from './SetupGate';
 import { startProductTour } from '../../api/endpoints/home';
 import { useAuth } from '../../hooks/useAuth';
@@ -394,7 +394,7 @@ export default function Topbar({ onOpenMobileNav }) {
                 {[
                   hasPermission('SELF_PROFILE_VIEW') && { to: '/calendar-sync', icon: CalendarCheck2, label: 'Calendar sync' },
                   { to: '/privacy', icon: ShieldCheck, label: 'My privacy' },
-                  { to: '/account/security', icon: KeyRound, label: 'Change password' },
+                  { to: '/account/security', icon: Fingerprint, label: 'Sign-in & security' },
                   { to: '/support', icon: LifeBuoy, label: 'Help & support' },
                 ].filter(Boolean).map(({ to, icon: Icon, label }) => (
                   <button

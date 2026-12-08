@@ -17,6 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import { homeApi } from '../../api/endpoints/home';
 import WelcomeDialog from './WelcomeDialog';
 import ProductTour from '../tour/ProductTour';
+import PasskeySetupOffer from '../auth/PasskeySetupOffer';
 
 export default function MainLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -73,6 +74,8 @@ export default function MainLayout() {
         {showWelcome && <WelcomeDialog />}
         {!showWelcome && setupIncomplete && location.pathname !== '/onboarding' && <SetupPrompt setup={setup} userId={user?.id} />}
         <ProductTour autoStart={autoTour} />
+        {/* Offered once, on the home page, never on top of the welcome popup or the tour. */}
+        <PasskeySetupOffer enabled={!showWelcome && !autoTour && !setupIncomplete && location.pathname === '/dashboard' && !platformOnly} userId={user?.id} />
         <MobileTabBar onOpenMore={() => setMobileNavOpen(true)} moreOpen={mobileNavOpen} />
       </div>
     </NavMemoryProvider>

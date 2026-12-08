@@ -1,10 +1,24 @@
+import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { checkPlatformAuthenticatorOnce, isPasskeySetupDeferred } from '../utils/passkey';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import PageLoader from '../components/ui/PageLoader';
 import { NAV_INDEX } from '../components/layout/navConfig';
 
 export const CHANGE_PASSWORD_PATH = '/account/security';
+
+/** Whether this device has fingerprint / face unlock; only asked when the policy applies to the user. */
+function usePasskeyCapable(needed) {
+  const [capable, setCapable] = useState(false);
+  useEffect(() => {
+    if (!needed) return undefined;
+    let cancelled = false;
+    checkPlatformAuthenticatorOnce().then((ok) => { if (!cancelled) setCapable(ok); });
+    return () => { cancelled = true; };
+  }, [needed]);
+  return capable;
+}
 export const LEGAL_ACCEPT_PATH = '/privacy/accept';
 
 /**
@@ -17,6 +31,7 @@ export const LEGAL_ACCEPT_PATH = '/privacy/accept';
 export default function ProtectedRoute({ allowedRoles }) {
   const { user, isAuthenticated, isLoading, hasAnyRole, hasPermission, hasRole } = useAuth();
   const location = useLocation();
+  const passkeyCapable = usePasskeyCapable(!!user?.passkeyEnrollmentRequired);
 
   if (isLoading) {
     return <PageLoader />;
@@ -45,6 +60,14 @@ export default function ProtectedRoute({ allowedRoles }) {
   if (user?.legalAcceptanceRequired && !user?.mustChangePassword && !user?.mfaEnrollmentRequired
       && location.pathname !== LEGAL_ACCEPT_PATH) {
     return <Navigate to={LEGAL_ACCEPT_PATH} replace />;
+  }
+
+  // Company requires fingerprint / face for HR & admins and this person has no device yet: on a device that
+  // can do it, the security page comes first. Never blocks on devices without it (password stays a backup).
+  if (user?.passkeyEnrollmentRequired && !user?.mustChangePassword && !user?.mfaEnrollmentRequired
+      && !user?.legalAcceptanceRequired && passkeyCapable && !isPasskeySetupDeferred(user.id)
+      && location.pathname !== CHANGE_PASSWORD_PATH) {
+    return <Navigate to={CHANGE_PASSWORD_PATH} replace />;
   }
 
   if (user?.employeeId && !hasPermission('ATTENDANCE_VIEW') && location.pathname === '/attendance') {

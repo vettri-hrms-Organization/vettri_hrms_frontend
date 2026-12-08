@@ -71,3 +71,7 @@ export const passkeysApi = {
   removeEmployeeDevice: (employeeId, id) => axiosClient.delete(`/api/attendance/passkeys/employee/${employeeId}/${id}`),
   currentNetwork: () => axiosClient.get('/api/attendance/passkeys/network').then((res) => res.data),
 };
+
+/** Company policy for fingerprint / face sign-in (OPTIONAL | REQUIRED_ADMINS); admins only. */
+passkeysApi.signInPolicy = () => axiosClient.get('/api/attendance/passkeys/policy').then((res) => res.data);
+passkeysApi.updateSignInPolicy = (policy) => axiosClient.put('/api/attendance/passkeys/policy', { policy }).then((res) => res.data);

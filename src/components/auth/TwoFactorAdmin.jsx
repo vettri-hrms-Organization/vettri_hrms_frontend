@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, ShieldOff } from 'lucide-react';
+import { Fingerprint, ShieldCheck, ShieldOff } from 'lucide-react';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import FormField from '../ui/FormField';
 import { useToast } from '../ui/Toast';
 import { authApi } from '../../api/endpoints/auth';
+import { passkeysApi } from '../../api/endpoints/attendance';
 
 export const TWO_FACTOR_POLICIES = [
   { value: 'OFF', label: 'Off', help: 'Nobody can use two-step verification.' },
@@ -109,5 +110,65 @@ export function ResetTwoFactorButton({ user }) {
         confirmLabel="Reset"
       />
     </>
+  );
+}
+
+const PASSKEY_POLICIES = [
+  { value: 'OPTIONAL', label: 'Optional (recommended)', help: 'Everyone chooses: fingerprint / face, password, or both.' },
+  { value: 'REQUIRED_ADMINS', label: 'Required for HR & admins', help: 'People who can manage employees, payroll or settings must register a device. Their password stays as a backup, and devices without fingerprint / face are never blocked.' },
+];
+
+/** Fingerprint / face sign-in policy, next to the two-step verification policy (same admins). */
+export function PasskeyPolicyCard() {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const policy = useQuery({ queryKey: ['auth', 'passkey-policy'], queryFn: () => passkeysApi.signInPolicy() });
+  const [draft, setDraft] = useState(null);
+  const current = draft ?? policy.data?.policy ?? 'OPTIONAL';
+
+  const save = useMutation({
+    mutationFn: (value) => passkeysApi.updateSignInPolicy(value),
+    onSuccess: (data) => {
+      setDraft(null);
+      queryClient.setQueryData(['auth', 'passkey-policy'], data);
+      toast.success('Fingerprint / face sign-in policy saved.');
+    },
+    onError: (err) => toast.error(apiMessage(err, "We couldn't save the policy.")),
+  });
+
+  const selected = PASSKEY_POLICIES.find((item) => item.value === current);
+  const dirty = draft !== null && draft !== policy.data?.policy;
+
+  return (
+    <Card
+      title="Fingerprint / face sign-in"
+      subtitle="Sign in with the phone or laptop's own fingerprint or face unlock. Fingerprints and faces never leave the device."
+    >
+      {policy.isError ? (
+        <p className="text-secondary mb-0">Couldn't load the current policy.</p>
+      ) : (
+        <div className="d-flex flex-wrap align-items-end gap-3">
+          <div style={{ minWidth: 260, maxWidth: 520 }}>
+            <FormField
+              as="select"
+              label="Policy"
+              value={current}
+              onChange={setDraft}
+              disabled={policy.isLoading || save.isPending}
+              hint={selected?.help}
+            >
+              {PASSKEY_POLICIES.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
+              ))}
+            </FormField>
+          </div>
+          <div className="mb-3">
+            <Button icon={Fingerprint} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(current)}>
+              Save policy
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }

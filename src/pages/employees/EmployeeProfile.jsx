@@ -22,6 +22,7 @@ import { statusMeta, STATUS_META, SELECTABLE_STATUSES, EMPLOYMENT_TYPE_LABEL } f
 import ExitStatusDialog, { isExitStatus } from './ExitStatusDialog';
 import { BankStatutoryCard } from './BankStatutoryFields';
 import { PhotoControls, ProfileSections } from './SelfServiceProfile';
+import { EmployeePasskeysCard } from '../../components/attendance/PasskeyDevices';
 import { leaveStatusMeta } from '../leave/leaveStatusMeta';
 import { useBreadcrumbLabel } from '../../components/layout/BreadcrumbContext';
 import Tabs from '../../components/ui/Tabs';
@@ -428,6 +429,12 @@ function OverviewTab({ employee }) {
           {saveBiometric.isError && <div className="text-danger small">{saveBiometric.error?.response?.data?.message || 'Could not save the device PIN.'}</div>}
         </Card>
       </div>}
+      {/* HR: the employee's fingerprint / face devices, to remove a lost or replaced phone. Only people with a login. */}
+      {canManageBiometric && !isOwnRecord && employee.linkedUserId && (
+        <div className="col-12 col-lg-6">
+          <EmployeePasskeysCard employeeId={employee.id} employeeName={employee.firstName || employee.fullName} />
+        </div>
+      )}
       <ProfileSections employee={employee} isOwnRecord={isOwnRecord} canManage={hasPermission('EMPLOYEE_MANAGE')} />
       <div className="col-12">
         <CustomFieldsCard employeeId={employee.id} />

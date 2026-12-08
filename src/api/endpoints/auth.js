@@ -7,6 +7,10 @@ export const authApi = {
       .post('/api/auth/login', deviceToken ? { username, password, deviceToken } : { username, password })
       .then((res) => res.data),
 
+  // "Sign in with fingerprint / face" (passkey, public): challenge, then the device's signed answer.
+  passkeyOptions: () => axiosClient.post('/api/auth/passkey/options').then((res) => res.data),
+  passkeyLogin: (requestId, response) => axiosClient.post('/api/auth/passkey/login', { requestId, response }).then((res) => res.data),
+
   // Two-factor: second login step (public) ...
   verifyMfa: ({ mfaToken, method, code, rememberDevice = false }) =>
     axiosClient.post('/api/auth/mfa/verify', { mfaToken, method, code, rememberDevice }).then((res) => res.data),
@@ -14,6 +18,8 @@ export const authApi = {
 
   // ... self-service ...
   mfaStatus: () => axiosClient.get('/api/auth/mfa/status').then((res) => res.data),
+  // The signed-in person's own last 10 sign-in attempts (Account > Security).
+  signIns: () => axiosClient.get('/api/auth/sign-ins').then((res) => res.data),
   enrollTotp: () => axiosClient.post('/api/auth/mfa/totp/enroll').then((res) => res.data),
   confirmTotp: (code) => axiosClient.post('/api/auth/mfa/totp/confirm', { code }).then((res) => res.data),
   sendMfaSetupEmail: () => axiosClient.post('/api/auth/mfa/email/setup/send').then((res) => res.data),

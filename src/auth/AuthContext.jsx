@@ -5,6 +5,7 @@ import { queryClient } from '../api/queryClient';
 import { mfaDeviceStorage, tokenStorage } from './tokenStorage';
 import { tenantStorage } from './tenantStorage';
 import { clearQueue } from '../utils/offlineRequestQueue';
+import { credentialToJson, requestOptionsFromServer } from '../utils/passkey';
 
 export const AuthContext = createContext(null);
 
@@ -106,6 +107,18 @@ export function AuthProvider({ children }) {
     return establishSession(data);
   }, [establishSession]);
 
+  /**
+   * "Sign in with fingerprint / face": the device offers the person's saved sign-in (no email or password).
+   * Pass a prefetched challenge (prefetchPasskeyLogin) so iPhones open Face ID straight from the tap.
+   */
+  const loginWithPasskey = useCallback(async (prefetched) => {
+    const fresh = prefetched && Date.now() - prefetched.fetchedAt < 4 * 60 * 1000;
+    const ceremony = fresh ? prefetched : await authApi.passkeyOptions();
+    const credential = await navigator.credentials.get({ publicKey: requestOptionsFromServer(ceremony.options) });
+    const data = await authApi.passkeyLogin(ceremony.requestId, credentialToJson(credential));
+    return establishSession(data);
+  }, [establishSession]);
+
   const verifyMfa = useCallback(async ({ mfaToken, method, code, rememberDevice = false, identifier }) => {
     const data = await authApi.verifyMfa({ mfaToken, method, code, rememberDevice });
     if (rememberDevice && data?.deviceToken) {
@@ -163,6 +176,7 @@ export function AuthProvider({ children }) {
     selectedCompanyId,
     setSelectedCompanyId,
     login,
+    loginWithPasskey,
     verifyMfa,
     establishSession,
     refreshUser,
